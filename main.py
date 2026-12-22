@@ -38,7 +38,8 @@ if __name__ == "__main__":
             view=ft.AppView.WEB_BROWSER,
             host="0.0.0.0",
             port=int(puerto_env or 8550),
+            assets_dir="assets",
         )
     else:
-        ft.run(main)
+        ft.run(main, assets_dir="assets")
 

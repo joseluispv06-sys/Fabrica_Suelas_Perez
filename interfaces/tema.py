@@ -72,6 +72,7 @@ def aplicar_tema_pagina(page: ft.Page, titulo: str = "Fábrica de Suelas Perez")
     page.theme_mode = ft.ThemeMode.DARK if oscuro else ft.ThemeMode.LIGHT
     page.bgcolor = paleta["fondo"]
     page.padding = 0
+    page.on_resize = None
     page.theme = ft.Theme(
         color_scheme_seed=paleta["primario"],
         use_material3=True,

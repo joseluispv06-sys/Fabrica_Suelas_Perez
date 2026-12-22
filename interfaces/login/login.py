@@ -94,7 +94,7 @@ def mostrar_login(page: ft.Page, al_iniciar_sesion_exitosa, usuario_previo: str 
         btn_ingresar.disabled = True
         btn_ingresar.content = "Verificando..."
         page.update()
-        
+
         tarea_db = getattr(page, "_tarea_inicio_db", None)
         if tarea_db and not tarea_db.done():
             await tarea_db
@@ -116,6 +116,13 @@ def mostrar_login(page: ft.Page, al_iniciar_sesion_exitosa, usuario_previo: str 
                 user_data,
                 mensaje="Preparando tu panel...",
             )
+        else:
+            btn_ingresar.disabled = False
+            btn_ingresar.content = "Ingresar"
+            lbl_error.value = "Usuario o contraseña incorrectos."
+            lbl_error.visible = True
+            page.update()
+
 
 
     btn_ingresar.on_click = intentar_ingresar
@@ -268,9 +275,12 @@ def mostrar_login(page: ft.Page, al_iniciar_sesion_exitosa, usuario_previo: str 
         )
         page.add(ft.Row([panel_identidad, panel_formulario], expand=True, spacing=0))
 
+        setattr(page, "_vista_actual", "login")
     estado_layout = {"movil": movil}
 
     def al_redimensionar(e):
+        if getattr(page, "_vista_actual", "") != "login":
+            return
         ahora_movil = es_movil(page)
         if ahora_movil != estado_layout["movil"]:
             estado_layout["movil"] = ahora_movil

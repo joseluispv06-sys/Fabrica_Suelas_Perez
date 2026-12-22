@@ -1,5 +1,6 @@
 import os
 import flet as ft
+import asyncio
 RUTA_ASSETS = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
     "assets",
@@ -165,3 +166,37 @@ def mostrar_pantalla_carga(page: ft.Page, mensaje: str = "Cargando datos..."):
         )
     )
     page.update()
+
+async def navegar_con_carga(page: ft.Page, accion, *args, mensaje: str = "Cargando vista..."):
+    mostrar_pantalla_carga(page, mensaje)
+    await asyncio.sleep(0.05)
+
+    clean_original = page.clean
+    update_original = page.update
+    pendientes = []
+
+    def clean_en_memoria():
+        pendientes.clear()
+
+    def update_en_memoria(*u_args, **u_kwargs):
+        pass
+
+    add_original = page.add
+
+    def add_en_memoria(*controles, **a_kwargs):
+        pendientes.extend(controles)
+
+    page.clean = clean_en_memoria
+    page.add = add_en_memoria
+    page.update = update_en_memoria
+    try:
+        await asyncio.to_thread(accion, *args)
+    finally:
+        page.clean = clean_original
+        page.add = add_original
+        page.update = update_original
+
+    if pendientes:
+        clean_original()
+        add_original(*pendientes)
+    update_original()

@@ -9,7 +9,7 @@ from interfaces.tema import (
     ancho_adaptable,
     construir_logo,
     boton_cambiar_tema,
-    mostrar_pantalla_carga,
+    navegar_con_carga,
 )
 
 def mostrar_login(page: ft.Page, al_iniciar_sesion_exitosa, usuario_previo: str = "", error_previo: str = ""):
@@ -110,15 +110,13 @@ def mostrar_login(page: ft.Page, al_iniciar_sesion_exitosa, usuario_previo: str 
             return
 
         if user_data:
-            mostrar_pantalla_carga(page, "Preparando tu panel...")
-            await asyncio.sleep(0.05)
-            await asyncio.to_thread(al_iniciar_sesion_exitosa, user_data)
-        else:
-            btn_ingresar.disabled = False
-            btn_ingresar.content = "Ingresar"
-            lbl_error.value = "Usuario o contraseña incorrectos."
-            lbl_error.visible = True
-            page.update()
+            await navegar_con_carga(
+                page,
+                al_iniciar_sesion_exitosa,
+                user_data,
+                mensaje="Preparando tu panel...",
+            )
+
 
     btn_ingresar.on_click = intentar_ingresar
     txt_usuario.on_submit = lambda e: txt_contrasena.focus()

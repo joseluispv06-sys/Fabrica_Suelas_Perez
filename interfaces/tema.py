@@ -228,84 +228,122 @@ def construir_marco_con_sidebar(
         filas_drawer = list()
         for clave_it, nombre_it, icono_it, fn_it in items_menu:
             activa = (clave_it == clave_activa)
+
+            def seleccionar_movil(e, f=fn_it):
+                panel_movil.visible = False
+                fondo_oscuro_movil.visible = False
+                f(e)
+
             filas_drawer.append(
                 ft.Container(
                     bgcolor=paleta["primario"] if activa else None,
                     border_radius=8,
                     padding=ft.Padding.symmetric(horizontal=12, vertical=10),
                     ink=True,
-                    on_click=lambda e, f=fn_it: (setattr(drawer, "open", False), f(e)),
+                    on_click=seleccionar_movil,
                     content=ft.Row(
                         [
                             ft.Icon(icono_it, size=19, color="#FFFFFF" if activa else paleta["sidebar_suave"]),
-                            ft.Text(nombre_it, size=13, color="#FFFFFF" if activa else paleta["sidebar_texto"]),
+                            ft.Text(
+                                nombre_it,
+                                size=13,
+                                color="#FFFFFF" if activa else paleta["sidebar_texto"],
+                                expand=True,
+                            ),
                         ],
                         spacing=10,
                     ),
                 )
             )
-        drawer = ft.NavigationDrawer(
-            bgcolor=paleta["sidebar"],
-            controls=[
-                ft.Container(
-                    padding=16,
-                    content=ft.Column(
-                        [
-                            construir_logo(ancho=88, alto=54),
-                            ft.Text("SUELAS PEREZ", size=14, weight=ft.FontWeight.BOLD, color=paleta["sidebar_texto"]),
-                            ft.Divider(color="#2B3E56"),
-                            ft.Column(filas_drawer, spacing=4),
-                            ft.Divider(color="#2B3E56"),
-                            ft.TextButton(
-                                "Cerrar sesión",
-                                icon=ft.Icons.LOGOUT,
-                                on_click=al_cerrar_sesion,
-                            ),
-                        ],
-                        spacing=8,
-                    ),
-                )
-            ],
-        )
-        page.drawer = drawer
 
-        def abrir_menu_movil(e):
-            drawer.open = True
+        def alternar_menu_movil(e=None):
+            nuevo = not panel_movil.visible
+            panel_movil.visible = nuevo
+            fondo_oscuro_movil.visible = nuevo
             page.update()
 
-        barra_movil = ft.Container(
+        fondo_oscuro_movil = ft.Container(
+            left=0,
+            right=0,
+            top=0,
+            bottom=0,
+            bgcolor="#66000000",
+            visible=False,
+            on_click=alternar_menu_movil,
+        )
+        panel_movil = ft.Container(
+            left=0,
+            top=0,
+            bottom=0,
+            width=250,
             bgcolor=paleta["sidebar"],
-            padding=ft.Padding.symmetric(horizontal=10, vertical=8),
-            content=ft.Row(
+            padding=14,
+            visible=False,
+            content=ft.Column(
                 [
                     ft.Row(
                         [
+                            construir_logo(ancho=56, alto=36),
+                            ft.Text("SUELAS PEREZ", size=14, weight=ft.FontWeight.BOLD, color=paleta["sidebar_texto"], expand=True),
                             ft.IconButton(
-                                icon=ft.Icons.MENU,
-                                icon_color=paleta["sidebar_texto"],
-                                tooltip="Menú",
-                                on_click=abrir_menu_movil,
+                                icon=ft.Icons.CLOSE,
+                                icon_color=paleta["sidebar_suave"],
+                                on_click=alternar_menu_movil,
                             ),
-                            ft.Text(titulo_barra, size=14, weight=ft.FontWeight.BOLD, color=paleta["sidebar_texto"]),
                         ],
-                        spacing=4,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    ),
+                    ft.Divider(color="#2B3E56"),
+                    ft.Column(filas_drawer, spacing=4, expand=True, scroll=ft.ScrollMode.AUTO),
+                    ft.Divider(color="#2B3E56"),
+                    ft.TextButton(
+                        "Cerrar sesión",
+                        icon=ft.Icons.LOGOUT,
+                        on_click=al_cerrar_sesion,
+                    ),
+                ],
+                expand=True,
+                spacing=6,
+            ),
+        )
+
+        barra_movil = ft.Container(
+            bgcolor=paleta["sidebar"],
+            padding=ft.Padding.symmetric(horizontal=8, vertical=6),
+            content=ft.Row(
+                [
+                    ft.IconButton(
+                        icon=ft.Icons.MENU,
+                        icon_color=paleta["sidebar_texto"],
+                        tooltip="Menú",
+                        on_click=alternar_menu_movil,
+                    ),
+                    ft.Text(
+                        titulo_barra,
+                        size=14,
+                        weight=ft.FontWeight.BOLD,
+                        color=paleta["sidebar_texto"],
+                        expand=True,
+                        no_wrap=True,
                     ),
                     ft.Row(
                         list(extras) + [boton_cambiar_tema(page, al_recargar, color_icono=paleta["sidebar_texto"])],
                         spacing=2,
-                        wrap=True,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
                     ),
                 ],
-                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                wrap=True,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                spacing=4,
             ),
         )
-        return ft.Column(
+        base_movil = ft.Column(
             [barra_movil, contenido_central],
             expand=True,
             spacing=0,
             horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
         )
+        return ft.Stack([base_movil, fondo_oscuro_movil, panel_movil], expand=True)
+
     etiquetas_ocultables = list()
     filas_pc = list()
     color_hover_item = "#324E70"

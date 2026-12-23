@@ -166,13 +166,20 @@ def mostrar_plantilla_panel(
         res = estado["resumen"]
         ancho_kpi = 152 if movil else None
         tarjetas_kpi = [
-            _tarjeta_indicador("Producción Hoy", f"{res['produccion_hoy']:,} pares", "Ingresados en planta", paleta["exito"], paleta, ancho_kpi),
-            _tarjeta_indicador("Pedidos Activos", f"{res['pedidos_activos']} órdenes", "Pendientes / en proceso", paleta["primario"], paleta, ancho_kpi),
-            _tarjeta_indicador("Inventario Disponible", f"{res['inventario_pares']:,} pares", "Stock total en bodega", paleta["texto_suave"], paleta, ancho_kpi),
-            _tarjeta_indicador("Por Facturar", f"{res['pendientes_facturar']} órdenes", "Completadas sin factura", paleta["alerta"], paleta, ancho_kpi),
+            _tarjeta_indicador("Producción Hoy", f"{res['produccion_hoy']:,} pares", "Ingresados en planta", paleta["exito"], paleta, None),
+            _tarjeta_indicador("Pedidos Activos", f"{res['pedidos_activos']} órdenes", "Pendientes / en proceso", paleta["primario"], paleta, None),
+            _tarjeta_indicador("Inventario Disponible", f"{res['inventario_pares']:,} pares", "Stock total en bodega", paleta["texto_suave"], paleta, None),
+            _tarjeta_indicador("Por Facturar", f"{res['pendientes_facturar']} órdenes", "Completadas sin factura", paleta["alerta"], paleta, None),
         ]
+        t1, t2, t3, t4 = tarjetas_kpi
         fila_kpis = (
-            ft.Row(tarjetas_kpi, wrap=True, spacing=10, run_spacing=10)
+            ft.Column(
+                [
+                    ft.Row([t1, t2], spacing=10),
+                    ft.Row([t3, t4], spacing=10),
+                ],
+                spacing=10,
+            )
             if movil
             else ft.Row(tarjetas_kpi, spacing=12)
         )
@@ -339,15 +346,25 @@ def mostrar_plantilla_panel(
     if not movil:
         acciones_top.append(ft.Container(width=250, content=txt_buscar))
     if accion_nuevo_pedido is not None:
-        acciones_top.append(
-            ft.Button(
-                "+ Nuevo Pedido",
-                on_click=abrir_nuevo_pedido_seguro,
-                bgcolor=paleta["primario"],
-                color=paleta["primario_texto"],
-                height=36,
+        if movil:
+            acciones_top.append(
+                ft.IconButton(
+                    icon=ft.Icons.ADD_BOX,
+                    icon_color=paleta["sidebar_texto"],
+                    tooltip="Nuevo Pedido",
+                    on_click=abrir_nuevo_pedido_seguro,
+                )
             )
-        )
+        else:
+            acciones_top.append(
+                ft.Button(
+                    "+ Nuevo Pedido",
+                    on_click=abrir_nuevo_pedido_seguro,
+                    bgcolor=paleta["primario"],
+                    color=paleta["primario_texto"],
+                    height=36,
+                )
+            )
 
     from interfaces.tema import construir_marco_con_sidebar
     page.add(

@@ -255,13 +255,13 @@ def mostrar_plantilla_panel(
             ],
             spacing=14,
         )
-    def mostrar_error_modulo(nom_mod: str, err: Exception, seccion_retorno: str):
+    def mostrar_error_modulo(nom_mod: str, err: Exception):
         detalle = "".join(traceback.format_exception_only(type(err), err)).strip()
         traza = traceback.format_exc()
         envolver_modulo(
             page,
             f"Error en {nom_mod}",
-            lambda ev=None: cambiar_seccion(seccion_retorno),
+            lambda ev=None: cambiar_seccion("panel"),
             [
                 ft.Text(
                     f"No se pudo abrir '{nom_mod}':",
@@ -269,104 +269,45 @@ def mostrar_plantilla_panel(
                     weight=ft.FontWeight.BOLD,
                     color=paleta["error"],
                 ),
-                ft.Text(
-                    detalle,
-                    size=13,
-                    selectable=True,
-                    color=paleta["texto"],
-                ),
+                ft.Text(detalle, size=13, selectable=True, color=paleta["texto"]),
                 ft.Container(
                     bgcolor=paleta["tarjeta"],
                     border=ft.Border.all(1, paleta["borde"]),
                     border_radius=8,
                     padding=12,
-                    content=ft.Text(
-                        traza,
-                        size=11,
-                        selectable=True,
-                        color=paleta["texto_suave"],
-                    ),
+                    content=ft.Text(traza, size=11, selectable=True, color=paleta["texto_suave"]),
                 ),
             ],
         )
 
-    def construir_cuerpo_seccion(clave: str):
-        if clave == "panel":
-            return construir_cuerpo_resumen()
-
-        accesos = secciones.get(clave, list())
-        tarjetas = list()
-        for titulo_acc, desc_acc, icono_acc, fn_acc in accesos:
-            def ejecutar_seguro(e, accion=fn_acc, nom_mod=titulo_acc, sec=clave):
+    items_menu = [
+        ("panel", "Panel", ft.Icons.DASHBOARD_OUTLINED, lambda e: cambiar_seccion("panel")),
+    ]
+    for clave_s, _, _ in SECCIONES_ORDEN:
+        if clave_s == "panel":
+            continue
+        for titulo_acc, _, icono_acc, fn_acc in secciones.get(clave_s, list()):
+            def abrir_item(e, accion=fn_acc, nom_mod=titulo_acc):
                 try:
                     accion(e)
                 except Exception as err:
-                    mostrar_error_modulo(nom_mod, err, sec)
+                    mostrar_error_modulo(nom_mod, err)
+            items_menu.append((titulo_acc, titulo_acc, icono_acc, abrir_item))
 
-            tarjetas.append(
-                ft.Container(
-                    width=260 if not movil else None,
-                    bgcolor=paleta["tarjeta"],
-                    border=ft.Border.all(1, paleta["borde"]),
-                    border_radius=12,
-                    padding=16,
-                    ink=True,
-                    on_click=ejecutar_seguro,
-                    content=ft.Row(
-                        [
-                            ft.Container(
-                                width=42,
-                                height=42,
-                                border_radius=10,
-                                bgcolor=paleta["primario"],
-                                alignment=ft.Alignment(0, 0),
-                                content=ft.Icon(icono_acc, color="#FFFFFF", size=22),
-                            ),
-                            ft.Column(
-                                [
-                                    ft.Text(titulo_acc, size=14, weight=ft.FontWeight.BOLD, color=paleta["texto"]),
-                                    ft.Text(desc_acc, size=11, color=paleta["texto_suave"]),
-                                ],
-                                expand=True,
-                                tight=True,
-                                spacing=2,
-                            ),
-                        ],
-                        spacing=12,
-                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                    ),
-                )
-            )
+    if contenido_config_extra is not None:
+        items_menu.append(
+            ("consola_dev", "Consola Técnica", ft.Icons.TUNE, lambda e: cambiar_seccion("consola_dev"))
+        )
 
-        bloques = list()
-        if tarjetas:
-            bloques.append(
-                ft.Column(tarjetas, spacing=10)
-                if movil
-                else ft.Row(tarjetas, wrap=True, spacing=12, run_spacing=12)
-            )
-        elif clave != "configuracion" or contenido_config_extra is None:
-            bloques.append(
-                ft.Text("No tienes módulos habilitados en esta sección.", size=13, color=paleta["texto_suave"])
-            )
-
-        if clave == "configuracion" and contenido_config_extra is not None:
-            bloques.append(contenido_config_extra)
-        return ft.Column(bloques, spacing=14)
-
-    titulos_seccion = {
-        "panel": "Panel / Resumen de Producción",
-        "inventario": "Inventario / Bodega y Fórmulas",
-        "pedidos": "Pedidos / Gestión Comercial",
-        "produccion": "Producción / Planta y Operarios",
-        "configuracion": "Configuración / Administración",
-    }
-
-    secciones_visibles = list()
-    for clave_s, nombre_s, icono_s in SECCIONES_ORDEN:
-        tiene_extra = (clave_s == "configuracion" and contenido_config_extra is not None)
-        if clave_s == "panel" or secciones.get(clave_s) or tiene_extra:
-            secciones_visibles.append((clave_s, nombre_s, icono_s))
+    setattr(
+        page,
+        "_contexto_shell",
+        {
+            "datos_usuario": datos_usuario,
+            "al_cerrar_sesion": al_cerrar_sesion,
+            "items_menu": items_menu,
+        },
+    )
 
     def abrir_nuevo_pedido_seguro(e):
         if accion_nuevo_pedido is None:
@@ -374,194 +315,52 @@ def mostrar_plantilla_panel(
         try:
             accion_nuevo_pedido(e)
         except Exception as err:
-            mostrar_error_modulo("Nuevo Pedido", err, estado["seccion"])
+            mostrar_error_modulo("Nuevo Pedido", err)
 
-    area_principal = ft.Container(
+    cuerpo_actual = (
+        contenido_config_extra
+        if (estado["seccion"] == "consola_dev" and contenido_config_extra is not None)
+        else construir_cuerpo_resumen()
+    )
+
+    contenido_central = ft.Container(
         expand=True,
         bgcolor=paleta["fondo"],
         padding=14 if movil else 20,
         content=ft.Column(
-            [
-                ft.Row(
-                    [
-                        ft.Text(
-                            titulos_seccion.get(estado["seccion"], "Panel"),
-                            size=17 if movil else 20,
-                            weight=ft.FontWeight.BOLD,
-                            color=paleta["texto"],
-                        ),
-                        ft.Button(
-                            "+ Nuevo Pedido",
-                            on_click=abrir_nuevo_pedido_seguro,
-                            bgcolor=paleta["primario"],
-                            color=paleta["primario_texto"],
-                            height=38,
-                            visible=accion_nuevo_pedido is not None,
-                        ),
-                    ],
-                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                    wrap=True,
-                ),
-                construir_cuerpo_seccion(estado["seccion"]),
-            ],
+            [cuerpo_actual],
             scroll=ft.ScrollMode.AUTO,
             expand=True,
             spacing=14,
         ),
     )
-    if movil:
-        barra_superior_movil = ft.Container(
-            bgcolor=paleta["sidebar"],
-            padding=ft.Padding.symmetric(horizontal=14, vertical=8),
-            content=ft.Row(
-                [
-                    ft.Row(
-                        [
-                            construir_logo(ancho=56, alto=34),
-                            ft.Text("SUELAS PEREZ", size=14, weight=ft.FontWeight.BOLD, color=paleta["sidebar_texto"]),
-                        ],
-                        spacing=8,
-                    ),
-                    ft.Row(
-                        [
-                            boton_cambiar_tema(page, redibujar, color_icono=paleta["sidebar_texto"]),
-                            ft.IconButton(
-                                icon=ft.Icons.LOGOUT,
-                                icon_color=paleta["sidebar_texto"],
-                                tooltip="Cerrar sesión",
-                                on_click=al_cerrar_sesion,
-                            ),
-                        ],
-                        spacing=0,
-                    ),
-                ],
-                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-            ),
-        )
-        botones_nav_movil = list()
-        for clave_s, nombre_s, icono_s in secciones_visibles[:4]:
-            activa = estado["seccion"] == clave_s
-            color_item = "#3B82F6" if activa else paleta["sidebar_suave"]
-            botones_nav_movil.append(
-                ft.Container(
-                    expand=True,
-                    ink=True,
-                    padding=ft.Padding.symmetric(vertical=8),
-                    on_click=lambda e, c=clave_s: cambiar_seccion(c),
-                    content=ft.Column(
-                        [
-                            ft.Icon(icono_s, size=20, color=color_item),
-                            ft.Text(nombre_s, size=10, color=color_item, weight=ft.FontWeight.W_600 if activa else None),
-                        ],
-                        horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                        tight=True,
-                        spacing=2,
-                    ),
-                )
+
+    acciones_top = list()
+    if not movil:
+        acciones_top.append(ft.Container(width=250, content=txt_buscar))
+    if accion_nuevo_pedido is not None:
+        acciones_top.append(
+            ft.Button(
+                "+ Nuevo Pedido",
+                on_click=abrir_nuevo_pedido_seguro,
+                bgcolor=paleta["primario"],
+                color=paleta["primario_texto"],
+                height=36,
             )
-        barra_inferior_movil = ft.Container(
-            bgcolor=paleta["sidebar"],
-            padding=ft.Padding.symmetric(horizontal=4),
-            content=ft.Row(botones_nav_movil, alignment=ft.MainAxisAlignment.SPACE_AROUND),
-        )
-        page.add(ft.Column([barra_superior_movil, area_principal, barra_inferior_movil], expand=True, spacing=0))
-    else:
-        items_sidebar = list()
-        for clave_s, nombre_s, icono_s in secciones_visibles:
-            activa = estado["seccion"] == clave_s
-            items_sidebar.append(
-                ft.Container(
-                    bgcolor=paleta["primario"] if activa else None,
-                    border_radius=8,
-                    padding=ft.Padding.symmetric(horizontal=12, vertical=10),
-                    ink=True,
-                    on_click=lambda e, c=clave_s: cambiar_seccion(c),
-                    content=ft.Row(
-                        [
-                            ft.Icon(icono_s, size=18, color="#FFFFFF" if activa else paleta["sidebar_suave"]),
-                            ft.Text(
-                                nombre_s,
-                                size=13,
-                                color="#FFFFFF" if activa else paleta["sidebar_texto"],
-                                weight=ft.FontWeight.W_600 if activa else None,
-                            ),
-                        ],
-                        spacing=10,
-                    ),
-                )
-            )
-
-        sidebar = ft.Container(
-            width=225,
-            bgcolor=paleta["sidebar"],
-            padding=16,
-            content=ft.Column(
-                [
-                    ft.Column(
-                        [
-                            construir_logo(ancho=130, alto=76),
-                            ft.Text("SUELAS PEREZ", size=14, weight=ft.FontWeight.BOLD, color=paleta["sidebar_texto"]),
-                            ft.Text("FÁBRICA DE CALZADO", size=10, color=paleta["sidebar_suave"]),
-                        ],
-                        horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                        spacing=2,
-                    ),
-                    ft.Container(height=14),
-                    ft.Column(items_sidebar, spacing=4, expand=True),
-                    ft.Divider(color="#2B3E56"),
-                    ft.Row(
-                        [
-                            ft.CircleAvatar(
-                                content=ft.Text(inicial_usr, size=12, color="#FFFFFF"),
-                                bgcolor=paleta["primario"],
-                                radius=15,
-                            ),
-                            ft.Column(
-                                [
-                                    ft.Text(nombre_usuario, size=12, color=paleta["sidebar_texto"], weight=ft.FontWeight.W_600),
-                                    ft.Text(cargo_usuario or rol_usuario.upper(), size=10, color=paleta["sidebar_suave"]),
-                                ],
-                                expand=True,
-                                tight=True,
-                                spacing=0,
-                            ),
-                            ft.IconButton(
-                                icon=ft.Icons.LOGOUT,
-                                icon_color=paleta["sidebar_suave"],
-                                tooltip="Cerrar sesión",
-                                on_click=al_cerrar_sesion,
-                            ),
-                        ],
-                        spacing=8,
-                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                    ),
-                ],
-                expand=True,
-            ),
         )
 
-        barra_superior_pc = ft.Container(
-            bgcolor=paleta["tarjeta"],
-            border=ft.Border.only(bottom=ft.BorderSide(1, paleta["borde"])),
-            padding=ft.Padding.symmetric(horizontal=20, vertical=10),
-            content=ft.Row(
-                [
-                    txt_buscar,
-                    ft.Container(width=12),
-                    boton_cambiar_tema(page, redibujar),
-                    ft.CircleAvatar(
-                        content=ft.Text(inicial_usr, size=12, color="#FFFFFF"),
-                        bgcolor=paleta["primario"],
-                        radius=14,
-                    ),
-                    ft.Text(nombre_usuario, size=13, color=paleta["texto"], weight=ft.FontWeight.W_600),
-                ],
-                vertical_alignment=ft.CrossAxisAlignment.CENTER,
-            ),
+    from interfaces.tema import construir_marco_con_sidebar
+    page.add(
+        construir_marco_con_sidebar(
+            page,
+            titulo_barra="Consola Técnica" if estado["seccion"] == "consola_dev" else "Resumen de Producción",
+            contenido_central=contenido_central,
+            acciones_barra=acciones_top,
+            al_recargar=redibujar,
+            clave_activa=estado["seccion"],
+            siempre_expandido=True,
         )
-
-        columna_derecha = ft.Column([barra_superior_pc, area_principal], expand=True, spacing=0)
-        page.add(ft.Row([sidebar, columna_derecha], expand=True, spacing=0))
+    )
 
     estado_layout = {"movil": movil}
 

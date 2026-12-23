@@ -1,4 +1,5 @@
 import flet as ft
+from interfaces.tema import envolver_modulo
 from modulos.pastas.inventario_pastas import (
     inicializar_tablas_pastas,
     crear_pasta,
@@ -176,25 +177,35 @@ def mostrar_vista_pastas(page: ft.Page, datos_usuario, al_volver):
 
     cargar_tabla()
 
-    botones_der = []
+    acciones_barra = list()
     if es_admin:
-        botones_der.append(ft.Button("Nueva Pasta", on_click=abrir_modal_nueva_pasta, icon=ft.Icons.ADD, bgcolor=ft.Colors.GREEN_700, color=ft.Colors.WHITE))
-    botones_der.append(ft.Button("Ir a Suelas", on_click=al_volver, icon=ft.Icons.ARROW_BACK))
+        acciones_barra.append(
+            ft.Button(
+                "Nueva Pasta",
+                on_click=abrir_modal_nueva_pasta,
+                icon=ft.Icons.ADD,
+                bgcolor=ft.Colors.GREEN_700,
+                color=ft.Colors.WHITE,
+            )
+        )
 
-    page.add(
-        ft.Row([
-            ft.Text("Inventario de Pastas (Molino)", size=22, weight=ft.FontWeight.BOLD),
-            ft.Row(botones_der, wrap=True)
-        ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN, wrap=True),
-        ft.Divider(),
-        lbl_estado,
-        ft.Row([txt_buscar, dd_color], wrap=True),
-        ft.Row([tabla_pastas], scroll=ft.ScrollMode.AUTO)
+    envolver_modulo(
+        page,
+        "Inventario de Pastas",
+        al_volver,
+        [
+            lbl_estado,
+            ft.Row([txt_buscar, dd_color], wrap=True),
+            ft.Row([tabla_pastas], scroll=ft.ScrollMode.AUTO),
+        ],
+        acciones_extra=acciones_barra,
+        al_recargar=lambda: mostrar_vista_pastas(page, datos_usuario, al_volver),
     )
+
 
 if __name__ == "__main__":
     def prueba_pastas(page: ft.Page):
-        page.padding = 20
+        page.padding = boto20
         datos_prueba = (1, "Admin Prueba", "admin", "Gerencia")
         mostrar_vista_pastas(page, datos_prueba, lambda e: print("Volver"))
     ft.run(prueba_pastas)

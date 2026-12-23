@@ -1,4 +1,5 @@
 import flet as ft
+from interfaces.tema import envolver_modulo
 from modulos.pedidos.pedidos import (
     inicializar_tablas_pedidos,
     consultar_stock_actual_suela,
@@ -295,12 +296,11 @@ def mostrar_crear_pedido(page: ft.Page, al_volver):
             refrescar_tabla_items()
         page.update()
 
-    page.add(
-        ft.Row([
-            ft.Text("Registrar Nuevo Pedido", size=22, weight=ft.FontWeight.BOLD),
-            ft.Button("Volver a Pedidos", on_click=al_volver, icon=ft.Icons.ARROW_BACK),
-        ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN, wrap=True),
-        ft.Divider(),
+    envolver_modulo(
+        page,
+        "Registrar Nuevo Pedido",
+        al_volver,
+        [
         ft.Text("1. Datos del Cliente y Entrega", size=16, weight=ft.FontWeight.W_600),
         ft.Row([dd_cliente, txt_fecha_entrega, txt_obs_pedido], wrap=True),
         ft.Divider(),
@@ -319,6 +319,8 @@ def mostrar_crear_pedido(page: ft.Page, al_volver):
             ft.Button("Confirmar y Guardar Pedido", on_click=guardar_pedido_final, icon=ft.Icons.CHECK_CIRCLE, bgcolor=ft.Colors.GREEN_700, color=ft.Colors.WHITE, height=45),
         ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN, wrap=True),
         lbl_estado
+        ],
+        al_recargar=lambda: mostrar_crear_pedido(page, al_volver),
     )
 
 if __name__ == "__main__":

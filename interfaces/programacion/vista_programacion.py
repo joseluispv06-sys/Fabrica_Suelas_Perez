@@ -1,4 +1,5 @@
 import flet as ft
+from interfaces.tema import envolver_modulo
 from modulos.programacion.programacion import (
     inicializar_tabla_pastas_base,
     obtener_recomendaciones_suelas,
@@ -171,15 +172,11 @@ def mostrar_vista_programacion(page: ft.Page, al_volver):
         page.update()
     cargar_programacion()
 
-    page.add(
-        ft.Row([
-            ft.Text("Programación Recomendada de Planta", size=22, weight=ft.FontWeight.BOLD),
-            ft.Row([
-                ft.Button("Recalcular", on_click=cargar_programacion, icon=ft.Icons.REFRESH),
-                ft.Button("Volver al Panel", on_click=al_volver, icon=ft.Icons.ARROW_BACK),
-            ], wrap=True)
-        ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN, wrap=True),
-        ft.Divider(),
+    envolver_modulo(
+        page,
+        "Programación Recomendada",
+        al_volver,
+        [
         lbl_estado,
         # --- SECCIÓN 1: PRIORIDAD PEDIDOS ---
         ft.Text("1. Prioridad Alta: Suelas Faltantes para Pedidos Activos", size=18, weight=ft.FontWeight.BOLD, color=ft.Colors.RED_800),
@@ -200,6 +197,8 @@ def mostrar_vista_programacion(page: ft.Page, al_volver):
             ft.Button("Registrar / Ajustar Pasta", on_click=abrir_modal_pasta_rapida, icon=ft.Icons.ADD),
         ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN, wrap=True),
         ft.Row([tabla_molino], scroll=ft.ScrollMode.AUTO)
+        ],
+        al_recargar=lambda: mostrar_vista_programacion(page, al_volver),
     )
 
 if __name__ == "__main__":

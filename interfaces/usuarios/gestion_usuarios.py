@@ -1,4 +1,5 @@
 import flet as ft
+from interfaces.tema import envolver_modulo
 from modulos.usuarios.usuarios import (
     crear_usuario,
     listar_usuarios,
@@ -197,21 +198,22 @@ def mostrar_gestion_usuarios(page: ft.Page, al_volver):
 
     cargar_tabla()
 
-    page.add(
-        ft.Row([
-            ft.Text("Gestión de Usuarios del Sistema", size=22, weight=ft.FontWeight.BOLD),
-            ft.Button("Volver al Panel", on_click=al_volver, icon=ft.Icons.ARROW_BACK)
-        ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
-        ft.Divider(),
-        ft.Text("Registrar Nuevo Usuario", size=18, weight=ft.FontWeight.W_600),
-        ft.Row([txt_nombre, txt_user, txt_pass, dd_rol, txt_cargo], wrap=True),
-        ft.Row([
-            ft.Button("Guardar Usuario", on_click=guardar_nuevo_usuario, bgcolor=ft.Colors.BLUE_700, color=ft.Colors.WHITE),
-            lbl_estado
-        ]),
-        ft.Divider(),
-        ft.Text("Usuarios Registrados", size=18, weight=ft.FontWeight.W_600),
-        ft.Column([tabla_usuarios], scroll=ft.ScrollMode.AUTO, height=320)
+    envolver_modulo(
+        page,
+        "Gestión de Usuarios",
+        al_volver,
+        [
+            ft.Text("Registrar Nuevo Usuario", size=18, weight=ft.FontWeight.W_600),
+            ft.Row([txt_nombre, txt_user, txt_pass, dd_rol, txt_cargo], wrap=True),
+            ft.Row([
+                ft.Button("Guardar Usuario", on_click=guardar_nuevo_usuario, bgcolor=ft.Colors.BLUE_700, color=ft.Colors.WHITE),
+                lbl_estado,
+            ]),
+            ft.Divider(),
+            ft.Text("Usuarios Registrados", size=18, weight=ft.FontWeight.W_600),
+            ft.Column([tabla_usuarios], scroll=ft.ScrollMode.AUTO, height=320),
+        ],
+        al_recargar=lambda: mostrar_gestion_usuarios(page, al_volver),
     )
 
 if __name__ == "__main__":

@@ -1,5 +1,6 @@
 import flet as ft
 from modulos.suelas.inventario_suelas import inicializar_tablas_suelas
+from interfaces.tema import envolver_modulo
 from modulos.empleados.empleados import (
     inicializar_tablas_empleados,
     crear_empleado,
@@ -267,18 +268,16 @@ def mostrar_vista_empleados(page: ft.Page, al_volver):
 
     cargar_tabla_empleados()
 
-    page.add(
-        ft.Row([
-            ft.Text("Gestión de Empleados y Pagos", size=22, weight=ft.FontWeight.BOLD),
-            ft.Row([
-                ft.Button("Nuevo Empleado", on_click=abrir_modal_nuevo, icon=ft.Icons.PERSON_ADD, bgcolor=ft.Colors.GREEN_700, color=ft.Colors.WHITE),
-                ft.Button("Volver al Panel", on_click=al_volver, icon=ft.Icons.ARROW_BACK),
-            ], wrap=True)
-        ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN, wrap=True),
-        ft.Divider(),
+    envolver_modulo(
+        page,
+        "Empleados y Pagos",
+        al_volver,
+        [
         lbl_estado,
         txt_buscar,
         ft.Row([tabla_empleados], scroll=ft.ScrollMode.AUTO)
+        ],
+        al_recargar=lambda: mostrar_vista_empleados(page, al_volver),
     )
 
 if __name__ == "__main__":

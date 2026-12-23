@@ -3,6 +3,7 @@ from modulos.pedidos.pedidos import inicializar_tablas_pedidos, listar_pedidos
 from modulos.clientes.clientes import inicializar_tablas_clientes, listar_clientes
 from interfaces.pedidos.crear_pedido import mostrar_crear_pedido
 from interfaces.pedidos.detalle_pedido import mostrar_detalle_pedido
+from interfaces.tema import envolver_modulo
 
 def mostrar_vista_pedidos(page: ft.Page, al_volver):
     page.clean()
@@ -94,22 +95,22 @@ def mostrar_vista_pedidos(page: ft.Page, al_volver):
 
     cargar_tabla_pedidos()
 
-    page.add(
-        ft.Row([
-            ft.Text("Gestión y Control de Pedidos", size=22, weight=ft.FontWeight.BOLD),
-            ft.Row([
-                ft.Button("Nuevo Pedido", on_click=ir_a_nuevo_pedido, icon=ft.Icons.ADD, bgcolor=ft.Colors.GREEN_700, color=ft.Colors.WHITE),
-                ft.Button("Volver al Panel", on_click=al_volver, icon=ft.Icons.ARROW_BACK),
-            ], wrap=True)
-        ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN, wrap=True),
-        ft.Divider(),
+    envolver_modulo(
+        page,
+        "Pedidos",
+        al_volver,
+        [
         ft.Row([
             dd_filtro_cliente,
             dd_filtro_estado,
             ft.TextButton("Limpiar filtros", icon=ft.Icons.CLEAR, on_click=lambda e: (setattr(dd_filtro_cliente, "value", "TODOS"), setattr(dd_filtro_estado, "value", "TODOS"), cargar_tabla_pedidos()))
         ], wrap=True),
-        ft.Row([tabla_pedidos], scroll=ft.ScrollMode.AUTO)
+        ft.Row([tabla_pedidos], scroll=ft.ScrollMode.AUTO)    
+        ],
+        al_recargar=lambda: mostrar_vista_pedidos(page, al_volver),
     )
+
+        
 
 if __name__ == "__main__":
     def prueba_pedidos(page: ft.Page):

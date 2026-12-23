@@ -1,6 +1,7 @@
 import flet as ft
 from modulos.clientes.clientes import inicializar_tablas_clientes
 from modulos.pedidos.pedidos import inicializar_tablas_pedidos
+from interfaces.tema import envolver_modulo
 from modulos.facturacion.facturacion import (
     inicializar_tablas_facturacion,
     listar_pedidos_por_facturar,
@@ -256,12 +257,11 @@ def mostrar_vista_facturacion(page: ft.Page, al_volver):
     recargar_pedidos_disponibles()
     cargar_tabla_facturas()
 
-    page.add(
-        ft.Row([
-            ft.Text("Facturación y Remisiones", size=22, weight=ft.FontWeight.BOLD),
-            ft.Button("Volver al Panel", on_click=al_volver, icon=ft.Icons.ARROW_BACK),
-        ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN, wrap=True),
-        ft.Divider(),
+    envolver_modulo(
+        page,
+        "Facturación y Remisiones",
+        al_volver,
+        [
         ft.Text("Emitir Documento desde Pedido Completado", size=16, weight=ft.FontWeight.W_600),
         ft.Row([
             dd_pedido_listo,
@@ -273,6 +273,8 @@ def mostrar_vista_facturacion(page: ft.Page, al_volver):
         ft.Divider(),
         ft.Row([txt_buscar_cli, dd_estado_pago], wrap=True),
         ft.Row([tabla_facturas], scroll=ft.ScrollMode.AUTO),
+        ],
+        al_recargar=lambda: mostrar_vista_facturacion(page, al_volver),
     )
 
 if __name__ == "__main__":

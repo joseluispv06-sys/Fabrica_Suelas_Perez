@@ -1,4 +1,5 @@
 import flet as ft
+from interfaces.tema import envolver_modulo
 from modulos.suelas.inventario_suelas import (
     inicializar_tablas_suelas,
     listar_movimientos_suelas,
@@ -99,7 +100,7 @@ def mostrar_historial_suelas(page: ft.Page, datos_usuario, al_volver):
 
     def abrir_modal_editar(mov_fila):
         id_m, _, ref_m, talla_m, color_m, tipo_m, cant_m, _, prensista_m, obs_m, _ = mov_fila
-        obs_limpia = (obs_m or "").split(" [Editado por")
+        obs_limpia = next(iter((obs_m or "").split(" [Editado por")), "")
 
         dd_tipo = ft.Dropdown(
             label="Acción",
@@ -203,26 +204,31 @@ def mostrar_historial_suelas(page: ft.Page, datos_usuario, al_volver):
 
     cargar_tabla()
 
-    page.add(
-        ft.Row([
-            ft.Text("Historial de Movimientos de Suelas", size=22, weight=ft.FontWeight.BOLD),
-            ft.Button("Volver al Inventario", on_click=al_volver, icon=ft.Icons.ARROW_BACK),
-        ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN, wrap=True),
-        ft.Divider(),
-        ft.Row([
-            filtro_id,
-            filtro_ref,
-            dd_modo_talla,
-            txt_talla_exacta,
-            txt_talla_min,
-            txt_talla_max,
-            filtro_color,
-            filtro_fecha,
-            ft.TextButton("Limpiar", icon=ft.Icons.CLEAR, on_click=limpiar_filtros)
-        ], wrap=True),
-        lbl_estado,
-        ft.Row([tabla_movimientos], scroll=ft.ScrollMode.AUTO)
+    envolver_modulo(
+        page,
+        "Historial de Movimientos",
+        al_volver,
+        [
+            lbl_estado,
+            ft.Row(
+                [
+                    filtro_id,
+                    filtro_ref,
+                    dd_modo_talla,
+                    txt_talla_exacta,
+                    txt_talla_min,
+                    txt_talla_max,
+                    filtro_color,
+                    filtro_fecha,
+                    ft.Button("Limpiar", on_click=limpiar_filtros, icon=ft.Icons.CLEAR),
+                ],
+                wrap=True,
+            ),
+            ft.Row([tabla_movimientos], scroll=ft.ScrollMode.AUTO),
+        ],
+        al_recargar=lambda: mostrar_historial_suelas(page, datos_usuario, al_volver),
     )
+
 
 if __name__ == "__main__":
     def prueba_historial(page: ft.Page):

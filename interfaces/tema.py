@@ -201,3 +201,72 @@ async def navegar_con_carga(page: ft.Page, accion, *args, mensaje: str = "Cargan
         clean_original()
         add_original(*pendientes)
     update_original()
+def envolver_modulo(
+    page: ft.Page,
+    titulo: str,
+    al_volver,
+    controles: list,
+    acciones_extra: list = None,
+    al_recargar=None,
+):
+    aplicar_tema_pagina(page, f"{titulo} - Fábrica de Suelas PEREZ")
+    setattr(page, "_vista_actual", "modulo")
+
+    paleta = obtener_paleta(page)
+    movil = es_movil(page)
+    extras = acciones_extra if acciones_extra is not None else list()
+
+    barra_superior = ft.Container(
+        bgcolor=paleta["sidebar"],
+        padding=ft.Padding.symmetric(horizontal=12 if movil else 20, vertical=10),
+        content=ft.Row(
+            [
+                ft.Row(
+                    [
+                        ft.IconButton(
+                            icon=ft.Icons.ARROW_BACK,
+                            icon_color=paleta["sidebar_texto"],
+                            tooltip="Volver",
+                            on_click=al_volver,
+                        ),
+                        construir_logo(ancho=44, alto=28),
+                        ft.Text(
+                            titulo,
+                            size=15 if movil else 18,
+                            weight=ft.FontWeight.BOLD,
+                            color=paleta["sidebar_texto"],
+                        ),
+                    ],
+                    spacing=6,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                ),
+                ft.Row(
+                    list(extras) + [boton_cambiar_tema(page, al_recargar, color_icono=paleta["sidebar_texto"])],
+                    spacing=4,
+                    wrap=True,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                ),
+            ],
+            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+            wrap=True,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+        ),
+    )
+
+    cuerpo = ft.Container(
+        expand=True,
+        bgcolor=paleta["fondo"],
+        padding=12 if movil else 20,
+        content=ft.Column(
+            list(controles),
+            scroll=ft.ScrollMode.AUTO,
+            expand=True,
+            spacing=12,
+        ),
+    )
+
+    page.clean()
+    page.scroll = None
+    page.add(ft.Column([barra_superior, cuerpo], expand=True, spacing=0))
+    page.update()
+

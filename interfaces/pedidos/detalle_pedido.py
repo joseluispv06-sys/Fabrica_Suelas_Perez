@@ -1,4 +1,5 @@
 import flet as ft
+from interfaces.tema import envolver_modulo
 from modulos.pedidos.pedidos import (
     obtener_detalle_pedido_completo,
     actualizar_avance_item_pedido,
@@ -144,18 +145,13 @@ def mostrar_detalle_pedido(page: ft.Page, pedido_id, al_volver):
 
     cargar_datos_pedido()
 
-    page.add(
-        ft.Row([
-            lbl_titulo,
-            ft.Row([
-                ft.Button("Marcar Pedido Completado", on_click=marcar_todo_completado, icon=ft.Icons.DONE_ALL, bgcolor=ft.Colors.GREEN_700, color=ft.Colors.WHITE),
-                ft.Button("Recalcular Precios", on_click=actualizar_precios_desde_cliente, icon=ft.Icons.PRICE_CHANGE),                
-                ft.Button("Volver a Pedidos", on_click=al_volver, icon=ft.Icons.ARROW_BACK),
-            ], wrap=True)
-        ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN, wrap=True),
-        lbl_badge_estado,
-        lbl_info,
-        ft.Divider(),
+    envolver_modulo(
+        page,
+        f"Detalle de Pedido #{pedido_id}",
+        al_volver,
+        [
         lbl_estado_msg,
         ft.Row([tabla_detalle], scroll=ft.ScrollMode.AUTO)
+        ],
+        al_recargar=lambda: mostrar_detalle_pedido(page, pedido_id, al_volver),
     )

@@ -11,7 +11,7 @@ from modulos.usuarios.usuarios import listar_usuarios
 from interfaces.suelas.historial_suelas import mostrar_historial_suelas
 from interfaces.suelas.gestion_referencias import mostrar_gestion_referencias
 from interfaces.pastas.vista_pastas import mostrar_vista_pastas
-
+from interfaces.tema import envolver_modulo
 
 def mostrar_vista_suelas(page: ft.Page, datos_usuario, al_volver):
     page.clean()
@@ -19,7 +19,7 @@ def mostrar_vista_suelas(page: ft.Page, datos_usuario, al_volver):
     inicializar_tablas_suelas()
 
     _, nombre_usuario, rol_usuario, _ = datos_usuario
-    es_admin = (rol_usuario == "admin")
+    es_admin = rol_usuario in ("admin", "desarrollador")
     lbl_estado = ft.Text("", color=ft.Colors.GREEN)
 
     filtro_codigo = ft.TextField(label="Código", width=100, on_change=lambda e: cargar_tabla_inventario())
@@ -369,26 +369,30 @@ def mostrar_vista_suelas(page: ft.Page, datos_usuario, al_volver):
         )
     botones_derecha.extend([
         ft.Button("Historial de Movimientos", on_click=abrir_historial, icon=ft.Icons.HISTORY),
-        ft.Button("Inventario de Pastas", on_click=abrir_pastas, icon=ft.Icons.LAYERS),
-        ft.Button("Volver al Panel", on_click=al_volver, icon=ft.Icons.ARROW_BACK),    
+        ft.Button("Inventario de Pastas", on_click=abrir_pastas, icon=ft.Icons.LAYERS),  
     ])
 
-    page.add(
-        ft.Row([
-            ft.Text("Inventario General de Suelas", size=22, weight=ft.FontWeight.BOLD),
-            ft.Row(botones_derecha, wrap=True)
-        ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN, wrap=True),
-        ft.Divider(),
-        lbl_estado,
-        ft.Row([
-            filtro_codigo,
-            filtro_ref,
-            filtro_talla,
-            filtro_color,
-            filtro_fecha,
-            ft.TextButton("Limpiar filtros", icon=ft.Icons.CLEAR, on_click=limpiar_filtros)
-        ], wrap=True),
-        ft.Row([tabla_suelas], scroll=ft.ScrollMode.AUTO)
+    envolver_modulo(
+        page,
+        "Inventario de Suelas",
+        al_volver,
+        [
+            lbl_estado,
+            ft.Row(
+                [
+                    filtro_codigo,
+                    filtro_ref,
+                    filtro_talla,
+                    filtro_color,
+                    filtro_fecha,
+                    ft.Button("Limpiar", on_click=limpiar_filtros, icon=ft.Icons.CLEAR),
+                ],
+                wrap=True,
+            ),
+            ft.Row([tabla_suelas], scroll=ft.ScrollMode.AUTO),
+        ],
+        acciones_extra=botones_derecha,
+        al_recargar=lambda: mostrar_vista_suelas(page, datos_usuario, al_volver),
     )
 
 if __name__ == "__main__":

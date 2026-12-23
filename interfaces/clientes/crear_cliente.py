@@ -1,6 +1,7 @@
 import flet as ft
 from modulos.clientes.clientes import inicializar_tablas_clientes, crear_cliente_con_precios
 from modulos.suelas.inventario_suelas import listar_catalogo_referencias
+from interfaces.tema import envolver_modulo
 
 def mostrar_crear_cliente(page: ft.Page, al_volver):
     page.clean()
@@ -226,12 +227,11 @@ def mostrar_crear_cliente(page: ft.Page, al_volver):
             refrescar_tabla_previa()
         page.update()
 
-    page.add(
-        ft.Row([
-            ft.Text("Registrar Nuevo Cliente", size=22, weight=ft.FontWeight.BOLD),
-            ft.Button("Volver a Clientes", on_click=al_volver, icon=ft.Icons.ARROW_BACK),
-        ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN, wrap=True),
-        ft.Divider(),
+    envolver_modulo(
+        page,
+        "Registrar Cliente y Tarifas",
+        al_volver,
+        [
         ft.Text("1. Datos Básicos", size=16, weight=ft.FontWeight.W_600),
         ft.Row([txt_nombre, dd_tipo_cliente], wrap=True),
         ft.Divider(),
@@ -253,6 +253,8 @@ def mostrar_crear_cliente(page: ft.Page, al_volver):
             ft.Button("Guardar Cliente", on_click=guardar_cliente_final, icon=ft.Icons.SAVE, bgcolor=ft.Colors.BLUE_700, color=ft.Colors.WHITE, height=45),
             lbl_estado
         ], wrap=True)
+        ],
+        al_recargar=lambda: mostrar_crear_cliente(page, al_volver),
     )
 
 if __name__ == "__main__":

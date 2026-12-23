@@ -1,4 +1,5 @@
 import flet as ft
+from interfaces.tema import envolver_modulo
 from modulos.clientes.clientes import (
     inicializar_tablas_clientes,
     listar_clientes,
@@ -248,15 +249,11 @@ def mostrar_vista_clientes(page: ft.Page, al_volver):
 
     cargar_tabla_clientes()
 
-    page.add(
-        ft.Row([
-            ft.Text("Gestión de Clientes y Precios", size=22, weight=ft.FontWeight.BOLD),
-            ft.Row([
-                ft.Button("Crear Cliente", on_click=ir_a_crear, icon=ft.Icons.PERSON_ADD, bgcolor=ft.Colors.GREEN_700, color=ft.Colors.WHITE),
-                ft.Button("Volver al Panel", on_click=al_volver, icon=ft.Icons.ARROW_BACK),
-            ], wrap=True)
-        ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN, wrap=True),
-        ft.Divider(),
+    envolver_modulo(
+        page,
+        "Clientes y Precios",
+        al_volver,
+        [
         ft.Row([
             txt_buscar,
             dd_filtro_tipo,
@@ -264,6 +261,8 @@ def mostrar_vista_clientes(page: ft.Page, al_volver):
         ], wrap=True),
         lbl_estado,
         ft.Row([tabla_clientes], scroll=ft.ScrollMode.AUTO)
+        ],
+        al_recargar=lambda: mostrar_vista_clientes(page, al_volver),
     )
 
 if __name__ == "__main__":

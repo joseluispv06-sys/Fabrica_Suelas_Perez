@@ -1,5 +1,6 @@
 import flet as ft
 from modulos.pastas.inventario_pastas import inicializar_tablas_pastas, listar_inventario_pastas
+from interfaces.tema import envolver_modulo
 from modulos.materia_prima.materia_prima import (
     inicializar_tablas_materia_prima,
     crear_insumo,
@@ -18,7 +19,7 @@ def mostrar_vista_materia_prima(page: ft.Page, datos_usuario, al_volver):
     inicializar_tablas_materia_prima()
 
     _, nombre_usuario, rol_usuario, _ = datos_usuario
-    es_admin = (rol_usuario == "admin")
+    es_admin = (rol_usuario == "admin", "desarrollador")
     lbl_estado = ft.Text("", color=ft.Colors.GREEN)
 
     txt_buscar = ft.TextField(
@@ -291,23 +292,7 @@ def mostrar_vista_materia_prima(page: ft.Page, datos_usuario, al_volver):
     cargar_tabla_insumos()
     cargar_tabla_formula()
 
-    botones_top = [
-        ft.Button(
-            "Nuevo Insumo",
-            on_click=abrir_modal_nuevo_insumo,
-            icon=ft.Icons.ADD,
-            bgcolor=ft.Colors.GREEN_700,
-            color=ft.Colors.WHITE,
-        ),
-        ft.Button("Volver al Panel", on_click=al_volver, icon=ft.Icons.ARROW_BACK),
-    ]
-
     controles = [
-        ft.Row([
-            ft.Text("Materia Prima y Fórmulas de Pastas", size=22, weight=ft.FontWeight.BOLD),
-            ft.Row(botones_top, wrap=True)
-        ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN, wrap=True),
-        ft.Divider(),
         lbl_estado,
         txt_buscar,
         ft.Row([tabla_insumos], scroll=ft.ScrollMode.AUTO),
@@ -337,7 +322,23 @@ def mostrar_vista_materia_prima(page: ft.Page, datos_usuario, al_volver):
             ft.Button("Registrar Bache", on_click=ejecutar_produccion_pasta, icon=ft.Icons.FACTORY, bgcolor=ft.Colors.BLUE_700, color=ft.Colors.WHITE)
         ], wrap=True),
     ])
-    page.add(*controles)
+
+    envolver_modulo(
+        page,
+        "Materia Prima y Fórmulas",
+        al_volver,
+        controles,
+        acciones_extra=[
+            ft.Button(
+                "Nuevo Insumo",
+                on_click=abrir_modal_nuevo_insumo,
+                icon=ft.Icons.ADD,
+                bgcolor=ft.Colors.GREEN_700,
+                color=ft.Colors.WHITE,
+            )
+        ],
+        al_recargar=lambda: mostrar_vista_materia_prima(page, datos_usuario, al_volver),
+    )
 
 if __name__ == "__main__":
     def prueba_mp(page: ft.Page):

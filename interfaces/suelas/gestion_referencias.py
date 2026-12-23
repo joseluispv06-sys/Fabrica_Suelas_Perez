@@ -1,4 +1,5 @@
 import flet as ft
+from interfaces.tema import envolver_modulo
 from modulos.suelas.inventario_suelas import (
     inicializar_tablas_suelas,
     guardar_catalogo_referencia,
@@ -172,26 +173,19 @@ def mostrar_gestion_referencias(page: ft.Page, al_volver):
 
     cargar_tabla()
 
-    page.add(
-        ft.Row([
-            ft.Text("Gestionar Referencias y Subreferencias", size=22, weight=ft.FontWeight.BOLD),
-            ft.Button("Volver al Inventario", on_click=al_volver, icon=ft.Icons.ARROW_BACK),
-        ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN, wrap=True),
-        ft.Divider(),
-        ft.Text("Nueva Referencia de Suela", size=16, weight=ft.FontWeight.W_600),
-        ft.Row([txt_ref, txt_talla_desde, txt_talla_hasta], wrap=True),
-        ft.Row([
-            ft.Text("Subreferencias:", weight=ft.FontWeight.W_600),
-            *checks_colores,
-            txt_color_extra
-        ], wrap=True, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-        ft.Row([
-            ft.Button("Crear Referencia", on_click=crear_nueva, bgcolor=ft.Colors.BLUE_700, color=ft.Colors.WHITE),
-            lbl_estado
-        ]),
-        ft.Divider(),
-        ft.Text("Catálogo de Referencias Registradas", size=16, weight=ft.FontWeight.W_600),
-        ft.Row([tabla_refs], scroll=ft.ScrollMode.AUTO)
+    envolver_modulo(
+        page,
+        "Catálogo de Referencias",
+        al_volver,
+        [
+            lbl_estado,
+            ft.Row([txt_ref, txt_talla_desde, txt_talla_hasta], wrap=True),
+            ft.Row(checks_colores + [txt_color_extra], wrap=True),
+            ft.Button("Guardar Referencia", on_click=crear_nueva, icon=ft.Icons.SAVE),
+            ft.Divider(),
+            ft.Row([tabla_refs], scroll=ft.ScrollMode.AUTO),
+        ],
+        al_recargar=lambda: mostrar_gestion_referencias(page, al_volver),
     )
 
 if __name__ == "__main__":

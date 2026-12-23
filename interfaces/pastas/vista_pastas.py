@@ -202,10 +202,9 @@ def mostrar_vista_pastas(page: ft.Page, datos_usuario, al_volver):
         al_recargar=lambda: mostrar_vista_pastas(page, datos_usuario, al_volver),
     )
 
-
 if __name__ == "__main__":
     def prueba_pastas(page: ft.Page):
-        page.padding = boto20
+        page.padding = 20
         datos_prueba = (1, "Admin Prueba", "admin", "Gerencia")
         mostrar_vista_pastas(page, datos_prueba, lambda e: print("Volver"))
     ft.run(prueba_pastas)

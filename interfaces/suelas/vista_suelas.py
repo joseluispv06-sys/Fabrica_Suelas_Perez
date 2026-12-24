@@ -1,6 +1,5 @@
 import flet as ft
 from modulos.suelas.inventario_suelas import (
-    inicializar_tablas_suelas,
     listar_catalogo_referencias,
     anadir_stock_detallado,
     registrar_movimiento_suela,
@@ -12,14 +11,17 @@ from interfaces.suelas.historial_suelas import mostrar_historial_suelas
 from interfaces.suelas.gestion_referencias import mostrar_gestion_referencias
 from interfaces.pastas.vista_pastas import mostrar_vista_pastas
 from interfaces.tema import envolver_modulo
+from modulos.config.configuracion import obtener_mapa_permisos
+from Database.conexion import obtener_conexion
 
 def mostrar_vista_suelas(page: ft.Page, datos_usuario, al_volver):
     page.clean()
     page.scroll = ft.ScrollMode.AUTO
-    inicializar_tablas_suelas()
-
+    
     _, nombre_usuario, rol_usuario, _ = datos_usuario
-    es_admin = rol_usuario in ("admin", "desarrollador")
+    permisos_rol = obtener_mapa_permisos(rol_usuario)
+    por_defecto_admin = rol_usuario in ("admin", "desarrollador")
+    puede_gestionar_refs = permisos_rol.get("gestionar_referencias", por_defecto_admin)
     lbl_estado = ft.Text("", color=ft.Colors.GREEN)
 
     filtro_codigo = ft.TextField(label="Código", width=100, on_change=lambda e: cargar_tabla_inventario())
@@ -168,8 +170,41 @@ def mostrar_vista_suelas(page: ft.Page, datos_usuario, al_volver):
         dd_ref_add.on_select = al_elegir_referencia
 
         opciones_prensista = [ft.dropdown.Option("", "Sin especificar / Escribir abajo")]
-        for _, nombre_u, _, _, _, _ in listar_usuarios():
-            opciones_prensista.append(ft.dropdown.Option(nombre_u, nombre_u))
+        nombres_agregados = set()
+        try:
+            conn = obtener_conexion()
+            cur = conn.cursor()
+            cur.execute("""
+                SELECT column_name
+                FROM information_schema.columns
+                WHERE table_schema = 'public' AND table_name = 'empleados';
+            """)
+            cols_emp = {c for c, in cur.fetchall()}
+            col_nombre = "nombre_completo" if "nombre_completo" in cols_emp else "nombre"
+            if col_nombre in cols_emp:
+                if "activo" in cols_emp:
+                    cur.execute(
+                        f"SELECT {col_nombre} FROM empleados "
+                        f"WHERE COALESCE(activo, TRUE) = TRUE ORDER BY {col_nombre} ASC;"
+                    )
+                else:
+                    cur.execute(f"SELECT {col_nombre} FROM empleados ORDER BY {col_nombre} ASC;")
+                for nom_emp, in cur.fetchall():
+                    limpio = (nom_emp or "").strip()
+                    if limpio and limpio not in nombres_agregados:
+                        nombres_agregados.add(limpio)
+                        opciones_prensista.append(ft.dropdown.Option(limpio, limpio))
+            cur.close()
+            conn.close()
+        except Exception as err_emp:
+            print("Error leyendo empleados:", err_emp)
+
+        if not nombres_agregados:
+            for _, nombre_u, _, _, _, _ in listar_usuarios():
+                limpio = (nombre_u or "").strip()
+                if limpio and limpio not in nombres_agregados:
+                    nombres_agregados.add(limpio)
+                    opciones_prensista.append(ft.dropdown.Option(limpio, limpio))
 
         dd_prensista = ft.Dropdown(
             label="Prensista (Lista)",
@@ -363,7 +398,7 @@ def mostrar_vista_suelas(page: ft.Page, datos_usuario, al_volver):
     botones_derecha = [
         ft.Button("Añadir", on_click=abrir_modal_anadir_nuevo, icon=ft.Icons.ADD, bgcolor=ft.Colors.GREEN_700, color=ft.Colors.WHITE),
     ]
-    if es_admin:
+    if puede_gestionar_refs:
         botones_derecha.append(
             ft.Button("Gestionar Referencias", on_click=abrir_gestion_refs, icon=ft.Icons.CATEGORY)
         )

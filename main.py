@@ -8,10 +8,16 @@ from interfaces.login.login import mostrar_login
 from interfaces.paneles.vista_admin import mostrar_vista_admin
 from interfaces.paneles.vista_usuario import mostrar_vista_usuario
 from interfaces.desarrollador.vista_desarrollador import mostrar_vista_desarrollador
+from modulos.suelas.inventario_suelas import inicializar_tablas_suelas
+from modulos.pastas.inventario_pastas import inicializar_tablas_pastas
+from modulos.materia_prima.materia_prima import inicializar_tablas_materia_prima
 
 def _preparar_base_datos():
     inicializar_tabla_usuarios()
     inicializar_tablas_configuracion()
+    inicializar_tablas_suelas()
+    inicializar_tablas_pastas()
+    inicializar_tablas_materia_prima()
 
 async def main(page: ft.Page):
     aplicar_tema_pagina(page, "Fábrica de Suelas PEREZ")

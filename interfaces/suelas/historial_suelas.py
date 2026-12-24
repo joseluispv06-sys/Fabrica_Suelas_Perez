@@ -1,5 +1,6 @@
 import flet as ft
 from interfaces.tema import envolver_modulo
+from modulos.config.configuracion import listar_parametros, obtener_mapa_permisos
 from modulos.suelas.inventario_suelas import (
     inicializar_tablas_suelas,
     listar_movimientos_suelas,
@@ -14,9 +15,18 @@ def mostrar_historial_suelas(page: ft.Page, datos_usuario, al_volver):
     inicializar_tablas_suelas()
 
     _, nombre_usuario, rol_usuario, _ = datos_usuario
-    es_admin = (rol_usuario == "admin")
-    lbl_estado = ft.Text("", color=ft.Colors.GREEN)
+    permisos_rol = obtener_mapa_permisos(rol_usuario)
+    por_defecto_admin = rol_usuario in ("admin", "desarrollador")
+    es_admin = permisos_rol.get("editar_historial", por_defecto_admin)
 
+    limite_historial = 100
+    for clave_p, valor_p, _ in listar_parametros():
+        if clave_p == "limite_historial" and (valor_p or "").strip().isdigit():
+            limite_historial = max(1, int(valor_p.strip()))
+
+        from interfaces.tema import obtener_paleta
+    lbl_resumen_limite = ft.Text("", size=12, color=obtener_paleta(page)["texto_suave"])
+    lbl_estado = ft.Text("", color=ft.Colors.GREEN)
     filtro_id = ft.TextField(label="Código Suela", width=110, on_change=lambda e: cargar_tabla())
 
     opciones_ref = [ft.dropdown.Option("TODAS", "Todas las referencias")]
@@ -167,6 +177,7 @@ def mostrar_historial_suelas(page: ft.Page, datos_usuario, al_volver):
     def cargar_tabla():
         tabla_movimientos.rows.clear()
         movimientos = listar_movimientos_suelas(
+            
             filtro_id.value,
             filtro_ref.value,
             dd_modo_talla.value,
@@ -176,6 +187,26 @@ def mostrar_historial_suelas(page: ft.Page, datos_usuario, al_volver):
             filtro_color.value,
             filtro_fecha.value
         )
+        hay_filtro = any([
+            (filtro_id.value or "").strip(),
+            filtro_ref.value not in (None, "", "TODAS"),
+            dd_modo_talla.value not in (None, "", "TODAS"),
+            (txt_talla_exacta.value or "").strip(),
+            (txt_talla_min.value or "").strip(),
+            (txt_talla_max.value or "").strip(),
+            (filtro_color.value or "").strip(),
+            (filtro_fecha.value or "").strip(),
+        ])
+        total_encontrados = len(movimientos)
+        if not hay_filtro and total_encontrados > limite_historial:
+            movimientos = movimientos[:limite_historial]
+            lbl_resumen_limite.value = (
+                f"Mostrando los {limite_historial} movimientos más recientes de {total_encontrados}. "
+                "Usa cualquier filtro para buscar en todo el historial."
+            )
+        else:
+            lbl_resumen_limite.value = f"Mostrando {total_encontrados} movimientos."
+
         for m in movimientos:
             id_m, id_suela, ref_m, talla_m, color_m, tipo_m, cant_m, user_m, pren_m, obs_m, fecha_m = m
             fecha_str = fecha_m.strftime("%Y-%m-%d %H:%M") if fecha_m else "-"
@@ -210,6 +241,7 @@ def mostrar_historial_suelas(page: ft.Page, datos_usuario, al_volver):
         al_volver,
         [
             lbl_estado,
+            lbl_resumen_limite,
             ft.Row(
                 [
                     filtro_id,

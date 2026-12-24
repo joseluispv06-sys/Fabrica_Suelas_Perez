@@ -1,8 +1,6 @@
 import flet as ft
-from modulos.pastas.inventario_pastas import inicializar_tablas_pastas, listar_inventario_pastas
 from interfaces.tema import envolver_modulo
 from modulos.materia_prima.materia_prima import (
-    inicializar_tablas_materia_prima,
     crear_insumo,
     registrar_movimiento_insumo,
     listar_insumos,
@@ -11,15 +9,30 @@ from modulos.materia_prima.materia_prima import (
     listar_formula_de_pasta,
     producir_pasta_con_formula
 )
+from modulos.pastas.inventario_pastas import listar_inventario_pastas
+from modulos.config.configuracion import listar_parametros, obtener_mapa_permisos
 
 def mostrar_vista_materia_prima(page: ft.Page, datos_usuario, al_volver):
     page.clean()
     page.scroll = ft.ScrollMode.AUTO
-    inicializar_tablas_pastas()
-    inicializar_tablas_materia_prima()
 
     _, nombre_usuario, rol_usuario, _ = datos_usuario
-    es_admin = (rol_usuario == "admin", "desarrollador")
+    permisos_rol = obtener_mapa_permisos(rol_usuario)
+    por_defecto_admin = rol_usuario in ("admin", "desarrollador")
+    puede_ver_formulas = permisos_rol.get("ver_formulas", por_defecto_admin)
+    puede_editar_formulas = permisos_rol.get("editar_formulas", por_defecto_admin)
+    es_admin = puede_editar_formulas
+
+    unidades_disponibles = ["kg", "litros", "unidades"]
+    umbral_insumos_default = "20"
+    for clave_p, valor_p, _ in listar_parametros():
+        if clave_p == "unidades_insumos" and (valor_p or "").strip():
+            lista_u = [u.strip() for u in valor_p.split(",") if u.strip()]
+            if lista_u:
+                unidades_disponibles = lista_u
+        elif clave_p == "umbral_insumos" and (valor_p or "").strip():
+            umbral_insumos_default = valor_p.strip()
+
     lbl_estado = ft.Text("", color=ft.Colors.GREEN)
 
     txt_buscar = ft.TextField(
@@ -175,15 +188,11 @@ def mostrar_vista_materia_prima(page: ft.Page, datos_usuario, al_volver):
         dd_uni = ft.Dropdown(
             label="Unidad",
             width=145,
-            options=[
-                ft.dropdown.Option("kg", "kg"),
-                ft.dropdown.Option("litros", "litros"),
-                ft.dropdown.Option("unidades", "unidades"),
-            ],
-            value="kg"
+            options=[ft.dropdown.Option(u, u) for u in unidades_disponibles],
+            value=next(iter(unidades_disponibles), "kg"),
         )
         txt_ini = ft.TextField(label="Cantidad inicial", value="0", width=145, keyboard_type=ft.KeyboardType.NUMBER)
-        txt_min = ft.TextField(label="Stock mínimo", value="20", width=145, keyboard_type=ft.KeyboardType.NUMBER)
+        txt_min = ft.TextField(label="Stock mínimo", value=umbral_insumos_default, width=145, keyboard_type=ft.KeyboardType.NUMBER)
         lbl_err = ft.Text("", color=ft.Colors.RED)
 
         def guardar(ev):
@@ -299,7 +308,7 @@ def mostrar_vista_materia_prima(page: ft.Page, datos_usuario, al_volver):
         ft.Divider(),
     ]
 
-    if es_admin:
+    if puede_ver_formulas:
         controles.extend([
             ft.Text("Fórmula por Pasta (por cada 1 kg producido)", size=18, weight=ft.FontWeight.BOLD),
             dd_pasta_formula,

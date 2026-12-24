@@ -1,19 +1,31 @@
 import flet as ft
 from interfaces.tema import envolver_modulo
 from modulos.pastas.inventario_pastas import (
-    inicializar_tablas_pastas,
     crear_pasta,
     registrar_movimiento_pasta,
     listar_inventario_pastas
 )
+from modulos.config.configuracion import listar_parametros, obtener_mapa_permisos
 
 def mostrar_vista_pastas(page: ft.Page, datos_usuario, al_volver):
     page.clean()
     page.scroll = ft.ScrollMode.AUTO
-    inicializar_tablas_pastas()
-
+    
     _, nombre_usuario, rol_usuario, _ = datos_usuario
-    es_admin = (rol_usuario == "admin")
+    permisos_rol = obtener_mapa_permisos(rol_usuario)
+    por_defecto_admin = rol_usuario in ("admin", "desarrollador")
+    es_admin = permisos_rol.get("crear_pastas", por_defecto_admin)
+
+    colores_pastas = ["Negra", "Goma", "Salpicón", "Color", "Multicolor"]
+    umbral_pastas_default = "50"
+    for clave_p, valor_p, _ in listar_parametros():
+        if clave_p == "colores_base" and (valor_p or "").strip():
+            lista_c = [c.strip() for c in valor_p.split(",") if c.strip()]
+            if lista_c:
+                colores_pastas = lista_c
+        elif clave_p == "umbral_pastas_kg" and (valor_p or "").strip():
+            umbral_pastas_default = valor_p.strip()
+
     lbl_estado = ft.Text("", color=ft.Colors.GREEN)
 
     txt_buscar = ft.TextField(label="Buscar pasta...", width=230, on_change=lambda e: cargar_tabla())
@@ -199,7 +211,7 @@ def mostrar_vista_pastas(page: ft.Page, datos_usuario, al_volver):
             ft.Row([tabla_pastas], scroll=ft.ScrollMode.AUTO),
         ],
         acciones_extra=acciones_barra,
-        al_recargar=lambda: mostrar_vista_pastas(page, datos_usuario, al_volver),
+        al_recargar=lambda: mostrar_vista_pastas(page, al_volver),
     )
 
 if __name__ == "__main__":

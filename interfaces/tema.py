@@ -553,6 +553,10 @@ def envolver_modulo(
 ):
     aplicar_tema_pagina(page, f"{titulo} - Fábrica de Suelas PEREZ")
     setattr(page, "_vista_actual", "modulo")
+   
+    ruta_ico = os.path.join(RUTA_ASSETS, "icon.ico")
+    if not page.web and os.path.exists(ruta_ico):
+        page.window.icon = "icon.ico"
 
     paleta = obtener_paleta(page)
     movil = es_movil(page)
@@ -564,7 +568,7 @@ def envolver_modulo(
             icon_color=paleta["sidebar_texto"] if movil else paleta["texto"],
             tooltip="Volver",
             on_click=al_volver,
-        ),
+        ),       
     )
 
     cuerpo = ft.Container(

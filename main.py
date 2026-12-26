@@ -37,6 +37,21 @@ async def main(page: ft.Page):
     mostrar_login(page, redirigir_por_rol)
     setattr(page, "_tarea_inicio_db", asyncio.create_task(asyncio.to_thread(_preparar_base_datos)))
 
+import sys
+from asyncio import proactor_events
+
+if sys.platform == "win32":
+    _call_conn_lost_orig = proactor_events._ProactorBasePipeTransport._call_connection_lost
+
+    def _call_conn_lost_limpio(self, exc):
+        try:
+            _call_conn_lost_orig(self, exc)
+        except ConnectionResetError as err:
+            if getattr(err, "winerror", None) != 10054:
+                raise
+
+    proactor_events._ProactorBasePipeTransport._call_connection_lost = _call_conn_lost_limpio
+
 if __name__ == "__main__":
     puerto_env = os.environ.get("PORT")
     if puerto_env or os.environ.get("MODO_WEB") == "1":

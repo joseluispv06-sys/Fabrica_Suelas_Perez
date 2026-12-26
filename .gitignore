@@ -4,3 +4,4 @@ __pycache__/
 *.pyc
 .env
 comprobantes/
+vista_suelas.txt

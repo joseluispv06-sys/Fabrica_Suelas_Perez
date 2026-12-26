@@ -7,9 +7,11 @@ from modulos.empleados.empleados import (
     actualizar_tarifa_empleado,
     listar_empleados,
     consultar_produccion_prensista,
+    consultar_danadas_prensista,
     registrar_pago_empleado,
-    listar_pagos_empleado
+    listar_pagos_empleado,
 )
+from modulos.empleados.empleados import consultar_refilado_empleado
 
 def mostrar_vista_empleados(page: ft.Page, al_volver):
     page.clean()
@@ -168,9 +170,15 @@ def mostrar_vista_empleados(page: ft.Page, al_volver):
 
         def recargar_detalle(ev=None):
             tot_pares, filas_p = consultar_produccion_prensista(nom_e, txt_desde.value, txt_hasta.value)
+            tot_danadas = consultar_danadas_prensista(nom_e, txt_desde.value, txt_hasta.value)
+            tot_refilados = consultar_refilado_empleado(nom_e, txt_desde.value, txt_hasta.value)
             pares_actuales["total"] = tot_pares
             sugerido = tot_pares * tarifa_num
-            lbl_resumen.value = f"Pares prensados: {tot_pares}  |  Sugerido (${tarifa_num:,.0f}/par): ${sugerido:,.0f}"
+            lbl_resumen.value = (
+                f"Pares prensados: {tot_pares}  |  "
+                f"Suelas dañadas: {tot_danadas}  |  "
+                f"Sugerido (${tarifa_num:,.0f}/par): ${sugerido:,.0f}"
+            )
             txt_monto_pago.value = str(int(sugerido))
 
             tabla_prod.rows.clear()

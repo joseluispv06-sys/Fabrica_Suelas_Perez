@@ -1,0 +1,76 @@
+# CONTEXTO Y ESTADO DEL PROYECTO: FÁBRICA DE SUELAS PÉREZ
+
+## 1. STACK TECNOLÓGICO Y COMPATIBILIDAD ESTRICTA
+- **Lenguaje y Framework UI:** Python + Flet (versión 0.80+ / 1.0).
+- **Reglas obligatorias de sintaxis Flet 1.0 (para evitar errores):**
+  - La aplicación arranca con `ft.run(main)` (nunca `ft.app()`).
+  - Los `ft.Dropdown` usan el evento `on_select=...` (nunca `on_change`, ya que da `TypeError`).
+  - Los `ft.TextField` sí mantienen `on_change=...`.
+  - Las ventanas emergentes (`ft.AlertDialog`) se abren agregándolas a `page.overlay.append(dialogo)` y activando `dialogo.open = True` + `page.update()` (nunca `page.open()` ni `page.close()`).
+  - Las vistas con contenido extenso usan `page.scroll = ft.ScrollMode.AUTO`.
+- **Base de Datos:** PostgreSQL alojado en Supabase, conectado mediante `psycopg2` a través de `Database/conexion.py` (`obtener_conexion()`). Cada módulo crea sus propias tablas automáticamente al iniciar mediante funciones `inicializar_tabla_...()` con `CREATE TABLE IF NOT EXISTS`.
+
+## 2. REGLAS DE TRABAJO Y ESTILO DE CÓDIGO
+- **Aislamiento total:** Cada módulo se divide en lógica de BD (`modulos/<nombre>/`) e interfaz gráfica (`interfaces/<nombre>/`). Toda vista debe incluir al final un bloque `if __name__ == "__main__":` con datos simulados para poder probarse de forma independiente con `python -m interfaces.<carpeta>.<archivo>`.
+- **Evitar pérdida de corchetes al copiar:** Al compartir código, evitar el acceso por índice con corchetes `[0]`, `[1]` sobre tuplas de consultas SQL; usar siempre desempaquetado directo de variables (ej. `id_u, nombre_u, rol_u, _ = fila` o `valor, = cursor.fetchone()` o `next(iter(lista), "")`).
+- **División de código:** Si un archivo supera las ~120 líneas, dividirlo en 2 o 3 cuadros de código secuenciales (Parte 1, Parte 2, Parte 3) para que no se recorte ninguna línea al copiar.
+- **Filosofía de avance:** Construir primero el esqueleto funcional de todos los módulos principales antes de entrar a pulir detalles estéticos o funciones secundarias.
+
+## 3. ESTRUCTURA ACTUAL DE CARPETAS Y MÓDULOS CONSTRUIDOS
+```text
+Fabrica_Suelas_Perez/
+├── main.py                              # Punto de entrada: Login -> Redirección por rol
+├── Database/
+│   └── conexion.py                      # Devuelve conexión psycopg2 a Supabase
+├── modulos/
+│   ├── usuarios/usuarios.py             # CRUD usuarios, roles ('admin', 'usuario'), usuario maestro 'admin' blindado
+│   ├── suelas/inventario_suelas.py      # Catálogo referencias, existencias, movimientos con prensista
+│   ├── clientes/clientes.py             # Clientes (Suelas, Pastas, Ambos) y tarifas por ref/color/rango tallas
+│   ├── pedidos/pedidos.py               # Encabezado y detalle pedidos, cálculo precios, cruce stock
+│   ├── programacion/programacion.py     # Motor de prioridades (Pedidos urgentes -> Stock bajo -> Molino)
+│   └── pastas/inventario_pastas.py      # Inventario de pastas por kilos y movimientos de molino
+└── interfaces/
+    ├── login/login.py                   # Pantalla de inicio de sesión
+    ├── paneles/
+    │   ├── vista_admin.py               # Acceso total: Suelas, Pedidos, Programación, Clientes, Usuarios
+    │   └── vista_usuario.py             # Acceso planta: Suelas, Pedidos, Programación (sin Clientes ni Usuarios)
+    ├── usuarios/gestion_usuarios.py     # Administración de cuentas de acceso
+    ├── suelas/
+    │   ├── vista_suelas.py              # Inventario general (ordenado por última actualización DESC), modal Añadir
+    │   ├── gestion_referencias.py       # Catálogo maestro: Código, Referencia, Talla Desde-Hasta, Colores
+    │   └── historial_suelas.py          # Historial inmutable para usuarios; editable/eliminable solo por 'admin'
+    ├── clientes/
+    │   ├── vista_clientes.py            # Buscador por nombre, filtro por línea y modal de tarifas
+    │   └── crear_cliente.py             # Registro separado de cliente + constructor de lista de precios
+    ├── pedidos/
+    │   ├── vista_pedidos.py             # Listado general, filtros por cliente y estado, acceso a detalle
+    │   ├── crear_pedido.py              # Carrito multi-referencia/talla con alerta en vivo de faltantes en bodega
+    │   └── detalle_pedido.py            # Seguimiento por ítem, actualización de pares listos y cierre de pedido
+    ├── programacion/vista_programacion.py # Tablero de producción recomendada para prensas y molino
+    └── pastas/vista_pastas.py           # Esqueleto de inventario de pastas en Kg (conectado desde vista_suelas.py)
+```
+
+## 4. ESQUEMA DE BASE DE DATOS ACTUAL (SUPABASE)
+- **`usuarios`:** `id, nombre_completo, usuario, contrasena, rol ('admin'|'usuario'), cargo, activo`.
+- **`catalogo_referencias`:** `id, referencia, tallas_permitidas (CSV de rango), colores_permitidos (CSV: Negra, Goma, Salpicón, Color, Multicolor, etc.)`.
+- **`inventario_suelas`:** `id, referencia, talla, color, cantidad_pares, ubicacion, ultima_actualizacion`.
+- **`movimientos_suelas`:** `id, suela_id, tipo_movimiento ('AÑADIR'|'QUITAR'|'DAÑO'|'REASIGNAR'), cantidad_pares, usuario_nombre, prensista, observacion, fecha`.
+- **`clientes`:** `id, nombre, tipo_cliente ('Suelas'|'Pastas'|'Ambos'), activo`.
+- **`precios_clientes`:** `id, cliente_id, categoria ('Suela'|'Pasta'), producto_nombre, color, talla_desde, talla_hasta, precio`.
+- **`pedidos`:** `id, cliente_id, cliente_nombre, estado ('PENDIENTE'|'EN PROCESO'|'COMPLETADO'), fecha_pedido, fecha_entrega, observacion, total_estimado`.
+- **`detalle_pedidos`:** `id, pedido_id, referencia, color, talla, cantidad_pedida, cantidad_lista, precio_unitario`.
+- **`inventario_pastas` y `movimientos_pastas`:** `id, nombre_pasta, color, kilos_disponibles, stock_minimo_kg, ultima_actualizacion` y su historial de entradas/salidas en Kg.
+
+## 5. REQUERIMIENTOS DE CONEXIÓN FUTURA YA PREPARADOS
+- En `movimientos_suelas` ya se guarda el campo `prensista` para cruzarlo con el futuro módulo de **Empleados y Pagos** (donde se verá información personal, historial de producción por operario y liquidación de pagos).
+- En `pedidos` y `precios_clientes` ya está lista la estructura de precios acordados por cliente/color/rango de tallas para alimentar el futuro módulo de **Facturación**.
+
+## 6. MÓDULOS PENDIENTES POR CONSTRUIR (ESQUELETO)
+1. **Inventario de Materia Prima y Fórmulas/Recetas:** Control de insumos químicos/cauchos (kilos, litros, unidades) y recetas para mezclado de pastas.
+2. **Gestión de Empleados y Pagos:** Ficha de operarios/prensistas, cálculo de producción realizada y registro de pagos/nómina.
+3. **Facturación:** Generación de facturas formales a partir de pedidos completados usando las tarifas personalizadas de cada cliente.
+4. **Pulido general:** Ajustes finos de usabilidad y validaciones extra en todos los módulos una vez completado el esqueleto.
+
+---
+**INSTRUCCIÓN PARA ESTE NUEVO CHAT:**
+Confirma que comprendiste toda la arquitectura y reglas del proyecto, y arranquemos construyendo el esqueleto del siguiente módulo: **[ESCRIBE AQUÍ: Materia Prima y Fórmulas / Empleados y Pagos / Facturación]**.

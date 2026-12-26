@@ -141,3 +141,79 @@ def listar_pagos_empleado(empleado_id):
     cursor.close()
     conn.close()
     return datos
+
+def consultar_danadas_prensista(nombre_empleado, fecha_desde="", fecha_hasta=""):
+    limpio = (nombre_empleado or "").strip()
+    if not limpio:
+        return 0
+
+    desde_txt = (fecha_desde or "").strip()
+    hasta_txt = (fecha_hasta or "").strip()
+    conn = obtener_conexion()
+    cursor = conn.cursor()
+    condiciones = [
+        "tipo_movimiento = 'DAÑO_PRENSA'",
+        "LOWER(TRIM(COALESCE(prensista, ''))) = LOWER(%s)",
+    ]
+    parametros = [limpio]
+
+    if desde_txt:
+        condiciones.append("TO_CHAR(fecha - INTERVAL '5 hours', 'YYYY-MM-DD') >= %s")
+        parametros.append(desde_txt)
+    if hasta_txt:
+        condiciones.append("TO_CHAR(fecha - INTERVAL '5 hours', 'YYYY-MM-DD') <= %s")
+        parametros.append(hasta_txt)
+
+    where_sql = f"WHERE {' AND '.join(condiciones)}"
+    cursor.execute(
+        f"""
+        SELECT COALESCE(SUM(cantidad_pares), 0)
+        FROM movimientos_suelas
+        {where_sql};
+        """,
+        tuple(parametros),
+    )
+    total_danadas, = cursor.fetchone()
+    cursor.close()
+    conn.close()
+    return int(total_danadas or 0)
+def consultar_refilado_empleado(nombre_empleado, fecha_desde="", fecha_hasta=""):
+    limpio = (nombre_empleado or "").strip()
+    if not limpio:
+        return 0
+
+    desde_txt = (fecha_desde or "").strip()
+    hasta_txt = (fecha_hasta or "").strip()
+    conn = obtener_conexion()
+    cursor = conn.cursor()
+    cursor.execute(
+        "ALTER TABLE movimientos_suelas "
+        "ADD COLUMN IF NOT EXISTS refiladora VARCHAR(120);"
+    )
+    condiciones = [
+        "tipo_movimiento = 'AÑADIR'",
+        "LOWER(TRIM(COALESCE(refiladora, ''))) = LOWER(%s)",
+    ]
+    parametros = [limpio]
+
+    if desde_txt:
+        condiciones.append("TO_CHAR(fecha - INTERVAL '5 hours', 'YYYY-MM-DD') >= %s")
+        parametros.append(desde_txt)
+    if hasta_txt:
+        condiciones.append("TO_CHAR(fecha - INTERVAL '5 hours', 'YYYY-MM-DD') <= %s")
+        parametros.append(hasta_txt)
+
+    where_sql = f"WHERE {' AND '.join(condiciones)}"
+    cursor.execute(
+        f"""
+        SELECT COALESCE(SUM(cantidad_pares), 0)
+        FROM movimientos_suelas
+        {where_sql};
+        """,
+        tuple(parametros),
+    )
+    total_refilados, = cursor.fetchone()
+    conn.commit()
+    cursor.close()
+    conn.close()
+    return int(total_refilados or 0)

@@ -5,6 +5,7 @@ from interfaces.tema import (
     RUTA_ASSETS,
     aplicar_tema_pagina,
     obtener_paleta,
+    obtener_modo_oscuro,
     es_movil,
     ancho_adaptable,
     construir_logo,
@@ -60,12 +61,42 @@ def mostrar_login(page: ft.Page, al_iniciar_sesion_exitosa, usuario_previo: str 
         on_change=ocultar_error,
     )
 
-    btn_ingresar = ft.Button(
+    oscuro = obtener_modo_oscuro(page)
+    estado_btn = {"cargando": False}
+    bg_ingresar_normal = paleta["primario"]
+    bg_ingresar_hover = "#4F94FF" if oscuro else "#326A99"
+    borde_ingresar_normal = ft.Border.all(1, paleta["primario"])
+    borde_ingresar_hover = ft.Border.all(1, "#93C5FD" if oscuro else paleta["primario"])
+
+    txt_btn_ingresar = ft.Text(
         "Ingresar",
+        size=14,
+        weight=ft.FontWeight.W_600,
+        color=paleta["primario_texto"],
+    )
+    caja_ingresar = ft.Container(
         width=ancho_campo,
         height=46,
-        bgcolor=paleta["primario"],
-        color=paleta["primario_texto"],
+        alignment=ft.Alignment(0, 0),
+        border_radius=23,
+        bgcolor=bg_ingresar_normal,
+        border=borde_ingresar_normal,
+        animate=ft.Animation(120, ft.AnimationCurve.EASE_OUT),
+        content=txt_btn_ingresar,
+    )
+
+    def hover_ingresar(e):
+        if estado_btn["cargando"]:
+            return
+        encima = str(e.data).lower() == "true"
+        caja_ingresar.bgcolor = bg_ingresar_hover if encima else bg_ingresar_normal
+        caja_ingresar.border = borde_ingresar_hover if encima else borde_ingresar_normal
+        caja_ingresar.update()
+
+    caja_ingresar.on_hover = hover_ingresar
+    btn_ingresar = ft.GestureDetector(
+        mouse_cursor=ft.MouseCursor.CLICK,
+        content=caja_ingresar,
     )
 
     def recargar_por_tema():
@@ -77,7 +108,7 @@ def mostrar_login(page: ft.Page, al_iniciar_sesion_exitosa, usuario_previo: str 
         )
 
     async def intentar_ingresar(e):
-        if btn_ingresar.disabled:
+        if estado_btn["cargando"]:
             return
 
         lbl_error.value = ""
@@ -91,8 +122,9 @@ def mostrar_login(page: ft.Page, al_iniciar_sesion_exitosa, usuario_previo: str 
             page.update()
             return
 
-        btn_ingresar.disabled = True
-        btn_ingresar.content = "Verificando..."
+        estado_btn["cargando"] = True
+        txt_btn_ingresar.value = "Verificando..."
+        caja_ingresar.opacity = 0.75
         page.update()
 
         tarea_db = getattr(page, "_tarea_inicio_db", None)
@@ -102,8 +134,9 @@ def mostrar_login(page: ft.Page, al_iniciar_sesion_exitosa, usuario_previo: str 
         try:
             user_data = await asyncio.to_thread(validar_login, usuario_limpio, clave_limpia)
         except Exception:
-            btn_ingresar.disabled = False
-            btn_ingresar.content = "Ingresar"
+            estado_btn["cargando"] = False
+            txt_btn_ingresar.value = "Ingresar"
+            caja_ingresar.opacity = 1
             lbl_error.value = "No se pudo conectar con la base de datos. Intenta de nuevo."
             lbl_error.visible = True
             page.update()
@@ -117,15 +150,14 @@ def mostrar_login(page: ft.Page, al_iniciar_sesion_exitosa, usuario_previo: str 
                 mensaje="Preparando tu panel...",
             )
         else:
-            btn_ingresar.disabled = False
-            btn_ingresar.content = "Ingresar"
+            estado_btn["cargando"] = False
+            txt_btn_ingresar.value = "Ingresar"
+            caja_ingresar.opacity = 1
             lbl_error.value = "Usuario o contraseña incorrectos."
             lbl_error.visible = True
             page.update()
 
-
-
-    btn_ingresar.on_click = intentar_ingresar
+    btn_ingresar.on_tap = intentar_ingresar
     txt_usuario.on_submit = lambda e: txt_contrasena.focus()
     txt_contrasena.on_submit = intentar_ingresar
     formulario = ft.Column(
@@ -288,6 +320,7 @@ def mostrar_login(page: ft.Page, al_iniciar_sesion_exitosa, usuario_previo: str 
 
     page.on_resize = al_redimensionar
     page.update()
+
 
 if __name__ == "__main__":
     def prueba_login(page: ft.Page):
